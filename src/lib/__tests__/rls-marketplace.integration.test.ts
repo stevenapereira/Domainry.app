@@ -236,7 +236,6 @@ describe.skipIf(!enabled)("RLS: marketplace endpoints work without service_role"
       "getUnreadWatchAlertCount",
     ] as const;
 
-    const base = url!.replace(/\/$/, "");
     // The Data API host is different from the app host; only invoke
     // server fns when a same-origin base is configured for tests.
     const appBase = process.env.APP_BASE_URL;
