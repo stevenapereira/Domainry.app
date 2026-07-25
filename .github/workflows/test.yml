@@ -39,10 +39,10 @@ jobs:
     # configured floor fails the job (vitest exits non-zero on threshold
     # violations), which blocks the PR check.
     env:
-      COVERAGE_LINES: "5"
+      COVERAGE_LINES: "6"
       COVERAGE_FUNCTIONS: "3.5"
       COVERAGE_BRANCHES: "4"
-      COVERAGE_STATEMENTS: "5"
+      COVERAGE_STATEMENTS: "6"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -56,15 +56,9 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Run vitest with coverage (enforces threshold)
-        # Scope coverage to the same suite the checkout job runs so the
-        # floor reflects the CI-verified surface. Expand this list as
-        # additional suites are stabilized in CI.
-        run: |
-          bun run test:coverage -- \
-            src/components/__tests__/StripeEmbeddedCheckout.test.tsx \
-            src/routes/__tests__/checkout.return.test.tsx \
-            src/routes/__tests__/checkout.return.states.test.tsx \
-            src/routes/__tests__/checkout.return.integration.test.tsx
+        # The whole suite runs green in CI, so the floors are measured
+        # against it rather than a hand-picked subset.
+        run: bun run test:coverage
 
       - name: Upload coverage report
         if: always()
