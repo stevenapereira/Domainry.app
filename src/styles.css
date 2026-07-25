@@ -1,0 +1,727 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Domainry — Auction House Vault design system.
+ * Warm ink background, brass accents, editorial serif + monospace domains.
+ * All colors use oklch. Never hardcode Tailwind color utilities in components.
+ */
+
+@theme inline {
+  --font-serif: "DM Serif Display", ui-serif, Georgia, serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+
+  --color-brass: var(--brass);
+  --color-brass-foreground: var(--brass-foreground);
+  --color-oxblood: var(--oxblood);
+  --color-ivory: var(--ivory);
+  --color-ink: var(--ink);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-hairline: var(--hairline);
+
+  --color-live: var(--live);
+  --color-success: var(--success);
+
+  --color-chart-1: var(--brass);
+  --color-chart-2: var(--oxblood);
+  --color-chart-3: var(--live);
+  --color-chart-4: var(--muted-foreground);
+  --color-chart-5: var(--ivory);
+
+  --color-sidebar: var(--surface);
+  --color-sidebar-foreground: var(--ivory);
+  --color-sidebar-primary: var(--brass);
+  --color-sidebar-primary-foreground: var(--brass-foreground);
+  --color-sidebar-accent: var(--surface-elevated);
+  --color-sidebar-accent-foreground: var(--ivory);
+  --color-sidebar-border: var(--hairline);
+  --color-sidebar-ring: var(--brass);
+
+  --shadow-vault: 0 30px 60px -30px color-mix(in oklab, black 70%, transparent);
+  --shadow-brass: 0 10px 40px -15px color-mix(in oklab, var(--brass) 40%, transparent);
+}
+
+:root {
+  --radius: 0.5rem;
+
+  /* Card header corner inset — single source of truth for the "couple mm"
+     clearance that keeps score / reg-age badges away from the corner
+     favorite heart and the diagonal Featured/Premium ribbon. Applied via
+     the `card-header-row` utility below, so both marketplace DomainCard
+     and /drops DropCard stay in exact lockstep. */
+  --card-corner-inset: 1.5rem;
+
+  /* Ribbon tab tokens — single source of truth for the rectangular
+     Premium / Featured tabs anchored to the top edge of DomainCard
+     and DropCard. Adjust these to restyle site-wide (or override via
+     the RibbonConfigProvider from /admin/ribbon-config). */
+  --ribbon-offset-x: 4.75rem;          /* horizontal nudge from card center; responsive overrides below */
+  --ribbon-padding-x: 0.75rem;         /* left/right padding */
+  --ribbon-padding-y: 0.125rem;        /* top/bottom padding */
+  --ribbon-font-size: 9px;
+  --ribbon-tracking: 0.18em;
+  --ribbon-radius: 0.375rem;           /* bottom corner radius */
+  --ribbon-opacity: 1;
+  --ribbon-gap: 0.25rem;               /* gap between stacked tabs */
+  --ribbon-premium-bg: oklch(0.82 0.16 82);
+  --ribbon-premium-fg: oklch(0.18 0.012 65);
+  --ribbon-premium-border: oklch(0.72 0.16 82 / 0.7);
+  --ribbon-featured-bg: var(--brass);
+  --ribbon-featured-fg: var(--brass-foreground);
+  --ribbon-featured-border: oklch(0.72 0.135 82 / 0.7);
+
+
+
+
+
+
+  /* Brand constants (shared across themes) */
+  --brass: oklch(0.72 0.135 82);
+  --brass-foreground: oklch(0.18 0.012 65);
+  --oxblood: oklch(0.44 0.14 20);
+  --live: oklch(0.62 0.19 30);
+  --success: oklch(0.62 0.14 155);
+
+  /* Light theme neutrals */
+  --ink: oklch(0.18 0.012 65);
+  --ivory: oklch(0.985 0.006 85);
+ --surface: oklch(0.975 0.004 85);
+ --surface-elevated: oklch(0.955 0.005 82);
+ --hairline: oklch(0.86 0.012 80);
+
+
+  --background: var(--ivory);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--brass);
+  --primary-foreground: var(--brass-foreground);
+  --secondary: var(--surface-elevated);
+  --secondary-foreground: var(--ink);
+  --muted: var(--surface-elevated);
+  --muted-foreground: oklch(0.45 0.015 70);
+  --accent: var(--surface-elevated);
+  --accent-foreground: var(--ink);
+  --destructive: oklch(0.55 0.20 25);
+  --destructive-foreground: oklch(0.985 0.006 85);
+  --border: var(--hairline);
+  --input: var(--surface-elevated);
+  --ring: var(--brass);
+}
+
+.dark {
+  /* Dark theme neutrals — the original Vault palette */
+  --ink: oklch(0.15 0.012 65);
+  --ivory: oklch(0.955 0.012 85);
+  --surface: oklch(0.19 0.014 65);
+  --surface-elevated: oklch(0.23 0.014 65);
+  --hairline: oklch(0.32 0.014 70);
+  --brass: oklch(0.79 0.135 82);
+  --brass-foreground: oklch(0.15 0.012 65);
+  --live: oklch(0.72 0.19 30);
+  --success: oklch(0.72 0.14 155);
+
+  --background: var(--ink);
+  --foreground: var(--ivory);
+  --card: var(--surface);
+  --card-foreground: var(--ivory);
+  --popover: var(--surface-elevated);
+  --popover-foreground: var(--ivory);
+  --primary: var(--brass);
+  --primary-foreground: var(--brass-foreground);
+  --secondary: var(--surface-elevated);
+  --secondary-foreground: var(--ivory);
+  --muted: var(--surface-elevated);
+  --muted-foreground: oklch(0.70 0.015 80);
+  --accent: var(--surface-elevated);
+  --accent-foreground: var(--ivory);
+  --destructive: oklch(0.60 0.20 25);
+  --destructive-foreground: var(--ivory);
+  --border: var(--hairline);
+  --input: var(--surface-elevated);
+  --ring: var(--brass);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  html {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, color-mix(in oklab, var(--brass) 8%, transparent), transparent 60%),
+      radial-gradient(ellipse 60% 40% at 100% 100%, color-mix(in oklab, var(--oxblood) 10%, transparent), transparent 60%);
+  }
+
+
+  h1, h2, h3, .font-serif {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+
+  .font-mono, code, kbd {
+    font-family: var(--font-mono);
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--brass) 40%, transparent);
+    color: var(--ivory);
+  }
+}
+
+/* Tailwind v4's built-in `container` utility ships width:100% and breakpoint
+   max-widths but NO horizontal padding, which makes pages that only use
+   `container max-w-*` sit flush against the viewport edge (visible on
+   `/admin/*` pages, which is what triggered this). Extend the utility so
+   every `container` gets responsive gutters. */
+@utility container {
+  padding-inline: 1rem;
+  @media (min-width: 640px) {
+    padding-inline: 1.5rem;
+  }
+  @media (min-width: 1024px) {
+    padding-inline: 2rem;
+  }
+}
+
+@utility text-brass {
+  color: var(--brass);
+}
+
+@utility hairline {
+  border-color: var(--hairline);
+}
+
+@utility vault-panel {
+  background-color: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+}
+
+@utility brass-underline {
+  background-image: linear-gradient(to right, var(--brass), var(--brass));
+  background-repeat: no-repeat;
+  background-size: 100% 1px;
+  background-position: 0 100%;
+}
+
+/* Shared header row for domain cards (marketplace + drops). Applies the
+   corner-inset on the right, where both cards carry ornaments (heart on
+   marketplace, Featured/Premium ribbon on both). Drops adds `pl-*` on
+   top of this utility because its heart lives in the top-LEFT corner —
+   see the `card-header-row-both-corners` variant below. Change the
+   inset in one place (`--card-corner-inset`) and both cards move
+   together. */
+@utility card-header-row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: stretch;
+  gap: 0.75rem;
+}
+
+
+@utility card-header-row-both-corners {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: stretch;
+  gap: 0.75rem;
+}
+
+
+/* Ribbon-tab utilities. Drive Premium/Featured rectangular top-edge tabs
+   from CSS variables so /admin/ribbon-config can restyle them site-wide. */
+@utility ribbon-tab-row {
+  position: absolute;
+  /* Anchor to the right side of the card and inset by the corner reserved
+     for the favorite heart, so the ribbon row sits at a fixed distance from
+     the right edge on every card width instead of drifting off-center. */
+  right: var(--card-corner-inset);
+  left: auto;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ribbon-gap);
+  /* Nudge further inward so the row's right edge sits just inside the
+     favorite-heart clip. `--ribbon-offset-x` remains the tunable knob for
+     /admin/ribbon-config. */
+  transform: translateX(calc(var(--ribbon-offset-x) * -1 + var(--card-corner-inset)));
+  opacity: var(--ribbon-opacity);
+}
+
+
+@utility ribbon-tab {
+  display: inline-flex;
+  align-items: center;
+  padding-inline: var(--ribbon-padding-x);
+  padding-block: var(--ribbon-padding-y);
+  border-width: 1px;
+  border-top-width: 0;
+  border-bottom-left-radius: var(--ribbon-radius);
+  border-bottom-right-radius: var(--ribbon-radius);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: var(--ribbon-font-size);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: var(--ribbon-tracking);
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+
+@utility ribbon-tab--premium {
+  background-color: var(--ribbon-premium-bg);
+  color: var(--ribbon-premium-fg);
+  border-color: var(--ribbon-premium-border);
+}
+
+@utility ribbon-tab--featured {
+  background-color: var(--ribbon-featured-bg);
+  color: var(--ribbon-featured-fg);
+  border-color: var(--ribbon-featured-border);
+}
+
+
+
+
+
+/* Sizing/typography for the small badges in the DomainCard / DropCard
+   header row (Category, N chars, Buy/Rent/Auction, Reg-year, Premium…).
+   Slightly larger with generous line-height at narrow widths so wrapped
+   rows breathe; compacts on `sm:` where the row usually fits on one line.
+   Colors, borders, focus rings stay on the individual Badge instances. */
+@utility card-badge {
+  padding-inline: 0.5rem;      /* 8px */
+  padding-block: 2px;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+
+  @media (min-width: 640px) {
+    padding-inline: 0.375rem;  /* 6px */
+    padding-block: 0;
+    font-size: 10px;
+    line-height: 1;
+    letter-spacing: normal;
+  }
+}
+
+
+
+/* Mobile-first tap feedback for primary CTAs (Buy / Rent).
+   - `touch-action: manipulation` removes the ~300ms double-tap-to-zoom delay.
+   - `-webkit-tap-highlight-color: transparent` kills the default grey iOS flash
+     so our own :active state is the only visible feedback.
+   - `:active` scales the button down slightly for a tactile "press" that works
+     on touch (unlike hover, which is unreliable on mobile).
+   - `:focus-visible` gives a high-contrast brass ring for keyboard users
+     without appearing on touch/mouse clicks.
+   - `[data-loading="true"]` and `:disabled` are visually consistent across
+     every card so a busy Buy button never looks different from a busy Rent button.
+   - `min-height: 44px` guarantees the Apple/Google recommended tap target. */
+@utility cta-tap {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  min-height: 44px;
+  transition:
+    transform 120ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease,
+    opacity 160ms ease;
+}
+/* Tactile press + click ripple for every CTA (Buy / Rent / Bid / Place bid),
+   applied on the shared .cta-tap utility so it stays consistent across the
+   card grid, quick-view modal, and detail page. Layout-neutral: uses
+   transform + outline only. `.btn-trace-glow` inherits by composition. */
+.cta-tap:active:not(:disabled):not([data-loading="true"]):not([aria-busy="true"]) {
+  animation:
+    btn-press 260ms cubic-bezier(0.2, 0.7, 0.3, 1),
+    btn-ripple 520ms ease-out;
+}
+.cta-tap:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--background),
+    0 0 0 4px var(--brass);
+}
+.cta-tap:disabled,
+.cta-tap[aria-disabled="true"],
+.cta-tap[data-loading="true"],
+.cta-tap[aria-busy="true"] {
+  cursor: not-allowed;
+  opacity: 0.6;
+  transform: none;
+}
+/* While loading we still want keyboard users to see focus, but pointer
+   activation is suppressed. `pointer-events: none` does not remove focusable
+   state, so the focus-visible ring above continues to render. */
+.cta-tap[data-loading="true"],
+.cta-tap[aria-busy="true"] {
+  pointer-events: none;
+}
+.cta-tap[data-loading="true"]:focus-visible,
+.cta-tap[aria-busy="true"]:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--background),
+    0 0 0 4px var(--brass);
+}
+
+/* Respect the OS-level prefers-reduced-motion setting.
+   Minimises hover/focus/keyframe animations without altering layout: no
+   size/position properties are touched, only durations and iteration counts. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Card edge glow on hover — a soft brass halo pulled tight around the border.
+   `content-visibility: auto` lets the browser skip layout/paint for cards
+   scrolled well outside the viewport, which matters most on the drops grid. */
+.card-edge-glow {
+  position: relative;
+  isolation: isolate;
+  transition: box-shadow 220ms ease, border-color 220ms ease;
+  content-visibility: auto;
+  contain-intrinsic-size: 260px 320px;
+}
+.card-edge-glow:hover,
+.card-edge-glow:focus-within {
+  border-color: color-mix(in oklab, var(--brass) 65%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--brass) 55%, transparent),
+    0 0 18px 1px color-mix(in oklab, var(--brass) 45%, transparent),
+    0 0 48px 6px color-mix(in oklab, var(--brass) 22%, transparent);
+}
+
+/* Traveling arc around the card's outer edge, only while hovered/focused.
+   Same technique as .btn-trace-glow: paint the conic gradient once, then
+   rotate the ring via compositor-only transform. --trace-delay is set per
+   card from a deterministic hash of the domain so the arcs stay staggered
+   without ever thrashing when React rerenders. */
+.card-edge-glow::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  padding: 2px;
+  background: conic-gradient(
+    from 180deg,
+    transparent 0deg,
+    transparent 285deg,
+    color-mix(in oklab, var(--brass) 20%, transparent) 310deg,
+    var(--brass) 348deg,
+    color-mix(in oklab, var(--brass) 20%, transparent) 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+  filter: drop-shadow(0 0 6px color-mix(in oklab, var(--brass) 65%, transparent));
+  animation: btn-trace-spin 4.2s linear infinite;
+  animation-delay: var(--trace-delay, 0s);
+  transform: translateZ(0);
+  will-change: transform, opacity;
+  opacity: 0;
+  transition: opacity 220ms ease;
+  pointer-events: none;
+  z-index: 0;
+}
+.card-edge-glow:hover::after,
+.card-edge-glow:focus-within::after {
+  opacity: 0.9;
+}
+/* Keyboard focus: a crisp brass ring offset from the card edge, distinct
+   from the ambient hover halo so keyboard users get an unambiguous target.
+   Uses :focus-visible so mouse clicks don't trigger the ring. */
+.card-edge-glow:focus-visible,
+.card-edge-glow:has(:focus-visible) {
+  outline: 2px solid var(--brass);
+  outline-offset: 3px;
+  border-color: color-mix(in oklab, var(--brass) 80%, transparent);
+}
+
+/* Buy-now buttons: replace the default focus ring with a brass one that
+   reads clearly against the animated arc. */
+.btn-trace-glow:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 3px;
+}
+
+/* Buy-now button: a short bright arc that travels clockwise around the
+   outer edge. The conic gradient is painted ONCE into the pseudo-element,
+   then rotated via `transform` so the compositor handles every frame —
+   no per-frame repaint, no @property angle interpolation. Each button
+   gets a randomised --trace-delay so only a few glow at any given moment. */
+.btn-trace-glow {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklab, var(--brass) 55%, transparent);
+  border-radius: var(--radius-md);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--brass) 40%, transparent);
+  transition:
+    border-color 320ms ease,
+    box-shadow 320ms ease,
+    color 320ms ease;
+  -webkit-backface-visibility: hidden;
+          backface-visibility: hidden;
+}
+
+/* Metallic sheen wash — rises from below on hover. */
+.btn-trace-glow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    to top right,
+    color-mix(in oklab, var(--brass) 0%, transparent),
+    color-mix(in oklab, var(--brass) 6%, transparent) 55%,
+    color-mix(in oklab, var(--brass) 18%, transparent)
+  );
+  transform: translateY(100%);
+  transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 0;
+}
+.btn-trace-glow:hover,
+.btn-trace-glow:focus-visible {
+  border-color: color-mix(in oklab, var(--brass) 90%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--brass) 70%, transparent),
+    0 6px 22px -8px color-mix(in oklab, var(--brass) 55%, transparent);
+}
+.btn-trace-glow:hover::before,
+.btn-trace-glow:focus-visible::before {
+  transform: translateY(0);
+}
+
+/* Icon + label micro-motion on hover. Content lives in a span/svg inside
+   the button; the group-hover behaviour is expressed in CSS so we don't
+   have to touch component markup. */
+.btn-trace-glow > svg,
+.btn-trace-glow > span {
+  position: relative;
+  z-index: 2;
+  transition: transform 500ms cubic-bezier(0.34, 1.56, 0.64, 1), color 320ms ease;
+}
+.btn-trace-glow:hover > svg,
+.btn-trace-glow:focus-visible > svg {
+  transform: translateX(3px);
+}
+.btn-trace-glow:hover > span,
+.btn-trace-glow:focus-visible > span {
+  transform: translateX(-1px);
+  color: color-mix(in oklab, var(--ivory, white) 92%, var(--brass) 8%);
+}
+
+.btn-trace-glow::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 0;
+  height: 1px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--brass) 85%, white 15%), transparent);
+  filter: drop-shadow(0 0 5px color-mix(in oklab, var(--brass) 74%, transparent));
+  animation: btn-trace-pulse 3.6s ease-in-out infinite;
+  animation-delay: var(--trace-delay, 0s);
+  transform: translateZ(0);
+  will-change: opacity, transform;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+}
+/* Hover overrides the resting pulse with a full-width bright trace + bloom. */
+.btn-trace-glow:hover::after,
+.btn-trace-glow:focus-visible::after {
+  animation: none;
+  left: 0;
+  right: 0;
+  height: 1.5px;
+  opacity: 1;
+  filter: drop-shadow(0 0 10px color-mix(in oklab, var(--brass) 85%, transparent));
+  transition: left 420ms ease, right 420ms ease, opacity 320ms ease, height 320ms ease;
+}
+
+@keyframes btn-trace-pulse {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.55) translateZ(0);
+  }
+  18% {
+    opacity: 0.95;
+    transform: scaleX(1) translateZ(0);
+  }
+  42% {
+    opacity: 0.95;
+    transform: scaleX(1) translateZ(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(0.55) translateZ(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-trace-glow::after { animation: none; opacity: 0; }
+  .btn-trace-glow::before { transition: none; }
+  .btn-trace-glow > svg,
+  .btn-trace-glow > span { transition: none; }
+  .btn-trace-glow:hover > svg,
+  .btn-trace-glow:focus-visible > svg,
+  .btn-trace-glow:hover > span,
+  .btn-trace-glow:focus-visible > span { transform: none; }
+  .card-edge-glow::after { animation: none; opacity: 0 !important; }
+  .card-edge-glow { transition: none; }
+  .card-edge-glow:hover,
+  .card-edge-glow:focus-within {
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--brass) 55%, transparent);
+  }
+  .btn-trace-glow:active:not(:disabled):not([data-loading="true"]),
+  .cta-tap:active:not(:disabled):not([data-loading="true"]) {
+    animation: none;
+    transform: scale(0.98);
+  }
+}
+
+/* Tactile press + click ripple for premium CTA buttons.
+   Layout-neutral: uses transform + outline (which does not affect flow). */
+/* Press + ripple keyframes shared by .cta-tap and .btn-trace-glow. */
+@keyframes btn-press {
+  0%   { transform: translateY(0) scale(1); }
+  45%  { transform: translateY(1px) scale(0.965); }
+  100% { transform: translateY(0) scale(1); }
+}
+@keyframes btn-ripple {
+  0% {
+    outline: 0 solid color-mix(in oklab, var(--brass) 60%, transparent);
+    outline-offset: 0;
+  }
+  55% {
+    outline: 4px solid color-mix(in oklab, var(--brass) 28%, transparent);
+    outline-offset: 3px;
+  }
+  100% {
+    outline: 10px solid transparent;
+    outline-offset: 8px;
+  }
+}
+/* Editor badge hiding runs at runtime from the root route. */
+
+/* Top promo banner */
+@keyframes banner-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+/* Compositor-friendly banner glow.
+   Instead of animating multi-layer box-shadow (repaint every frame,
+   plus per-frame color-mix), we paint a static shadow on a pseudo-
+   element and animate only opacity + transform, which the GPU
+   handles without repainting. */
+@keyframes banner-glow-pulse {
+  0%, 100% { opacity: 0.45; transform: scale(0.985); filter: saturate(1.1); }
+  50%      { opacity: 1;    transform: scale(1.05);  filter: saturate(1.7); }
+}
+.top-banner-shell {
+  background: color-mix(in oklab, var(--background) 94%, var(--foreground) 6%);
+}
+@utility banner-glow {
+  position: relative;
+  border-radius: 0.5rem;
+  isolation: isolate;
+}
+.banner-glow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+  /* One static, pre-composed shadow. Radii scale with intensity. */
+  box-shadow:
+    0 0 0 calc(2.5px * var(--banner-glow-intensity, 1)) var(--banner-glow-color, currentColor),
+    0 0 calc(36px * var(--banner-glow-intensity, 1)) calc(8px * var(--banner-glow-intensity, 1)) var(--banner-glow-color, currentColor),
+    0 0 calc(80px * var(--banner-glow-intensity, 1)) calc(16px * var(--banner-glow-intensity, 1)) color-mix(in oklab, var(--banner-glow-color, currentColor) 45%, transparent);
+  opacity: 0.9;
+  will-change: opacity, transform;
+  transform: translateZ(0);
+  animation: banner-glow-pulse 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .banner-glow::after { animation: none; opacity: 0.85; }
+}
+
+/* Peek-through: when the paid-slot manager triggers a "Jump to conflict",
+   fade the dialog + overlay so the underlying timeline is visible for ~2.5s
+   without unmounting the dialog (preserves alt-chip selections & inputs). */
+body.banner-jump-peek [data-radix-popper-content-wrapper],
+body.banner-jump-peek [role="dialog"] {
+  opacity: 0.12 !important;
+  pointer-events: none !important;
+  transition: opacity 200ms ease;
+}
+body.banner-jump-peek [data-state="open"][class*="fixed inset-0"] {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 200ms ease;
+}

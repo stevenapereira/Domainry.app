@@ -1,0 +1,2 @@
+ALTER TABLE public.drop_source_runs ADD COLUMN IF NOT EXISTS retry_of_run_id uuid REFERENCES public.drop_source_runs(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS idx_drop_source_runs_retry_of ON public.drop_source_runs(retry_of_run_id);

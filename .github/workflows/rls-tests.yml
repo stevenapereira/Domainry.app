@@ -1,0 +1,343 @@
+name: RLS integration tests
+
+# Runs the full RLS suite against the live Data API using ONLY the
+# publishable/anon key. Any regression that exposes bidder identity or
+# lets anon touch sensitive tables fails the build and blocks publish.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  rls:
+    name: Vitest (RLS enforcement)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # `pull-requests: write` lets the final step post/refresh a sticky
+    # failure comment on the PR; the default GITHUB_TOKEN is read-only.
+    permissions:
+      contents: read
+      pull-requests: write
+
+    env:
+      # Publishable/anon key only — never inject SUPABASE_SERVICE_ROLE_KEY
+      # here; the suite hard-fails if the two match.
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+      APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+      # Optional: when both are present, the place_bid regression's live
+      # authenticated probe runs; when absent, only its source-contract
+      # assertions execute (still gating the RLS fix in the code).
+      TEST_BIDDER_EMAIL: ${{ secrets.TEST_BIDDER_EMAIL }}
+      TEST_BIDDER_PASSWORD: ${{ secrets.TEST_BIDDER_PASSWORD }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Guard against service_role leakage
+        run: |
+          if [ -n "${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" ] && \
+             [ "${{ secrets.SUPABASE_PUBLISHABLE_KEY }}" = "${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" ]; then
+            echo "::error::Publishable key equals service_role key — refusing to run RLS suite."
+            exit 1
+          fi
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Validate redaction config against schema
+        # Runs before any redaction/annotation step so a malformed config
+        # (unknown fields, bad dates, invalid regex) fails the job up front
+        # instead of silently letting secrets slip through on the failure path.
+        run: node scripts/ci/validate-redaction-config.mjs
+
+
+      - name: Verify RLS env is present
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::error::SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY missing — RLS suite would silently skip."
+            exit 1
+          fi
+
+      - name: Report place_bid live-probe status
+        run: |
+          if [ -n "$TEST_BIDDER_EMAIL" ] && [ -n "$TEST_BIDDER_PASSWORD" ]; then
+            echo "place_bid live authenticated probe: ENABLED"
+          else
+            echo "::notice::TEST_BIDDER_EMAIL / TEST_BIDDER_PASSWORD not set — place_bid live probe will be skipped (source contract still enforced)."
+          fi
+
+      - name: Run RLS marketplace + bidder-leak suites
+        id: vitest_core
+        run: |
+          mkdir -p artifacts
+          export SUPABASE_TRACE=1
+          export DEBUG="supabase:*,postgrest:*"
+          set -o pipefail
+          bun run test -- \
+            src/lib/__tests__/rls-marketplace.integration.test.ts \
+            src/lib/__tests__/rls-auction-bidder-leak.regression.test.ts \
+            --reporter=default --reporter=junit --outputFile=artifacts/vitest-junit.xml \
+            2>&1 | tee artifacts/vitest.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Run place_bid regression with transient reruns
+        id: vitest_place_bid
+        env:
+          # Extra attempts beyond the first run (total = MAX_RERUNS + 1).
+          # Bump when the live env is known to be flaky; set 0 to disable.
+          PLACE_BID_MAX_RERUNS: "2"
+          PLACE_BID_RERUN_DELAY: "5"
+        run: node scripts/ci/run-place-bid-with-reruns.mjs
+
+      - name: Redact sensitive data from logs (on failure)
+        if: failure()
+        env:
+          REDACT_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          REDACT_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          REDACT_TEST_BIDDER_EMAIL: ${{ secrets.TEST_BIDDER_EMAIL }}
+          REDACT_TEST_BIDDER_PASSWORD: ${{ secrets.TEST_BIDDER_PASSWORD }}
+        run: |
+          # Redact canonical files + every per-attempt log the rerunner wrote.
+          node scripts/ci/redact-logs.mjs \
+            artifacts/vitest.log \
+            artifacts/vitest-junit.xml \
+            artifacts/place-bid-attempt-*.log \
+            artifacts/place-bid-attempt-*-junit.xml || true
+          for var in REDACT_SUPABASE_PUBLISHABLE_KEY REDACT_TEST_BIDDER_EMAIL REDACT_TEST_BIDDER_PASSWORD; do
+            val="${!var}"
+            if [ -n "$val" ] && grep -aFrq "$val" artifacts/ 2>/dev/null; then
+              echo "::error::Redaction failed for $var — refusing to upload artifacts."
+              rm -f artifacts/vitest.log artifacts/vitest-junit.xml artifacts/place-bid-attempt-*
+              exit 1
+            fi
+          done
+
+      - name: Annotate failing place_bid tests (PR annotations)
+        if: failure()
+        env:
+          REDACT_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          REDACT_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          REDACT_TEST_BIDDER_EMAIL: ${{ secrets.TEST_BIDDER_EMAIL }}
+          REDACT_TEST_BIDDER_PASSWORD: ${{ secrets.TEST_BIDDER_PASSWORD }}
+        run: |
+          node scripts/ci/annotate-place-bid-failures.mjs \
+            --junit artifacts/vitest-junit.xml \
+            --log artifacts/vitest.log \
+            --source src/lib/__tests__/place-bid-rls.regression.test.ts || true
+
+      - name: Summarize per-attempt transient markers (step summary JSON)
+        if: failure()
+        env:
+          REDACT_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          REDACT_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          REDACT_TEST_BIDDER_EMAIL: ${{ secrets.TEST_BIDDER_EMAIL }}
+          REDACT_TEST_BIDDER_PASSWORD: ${{ secrets.TEST_BIDDER_PASSWORD }}
+        run: node scripts/ci/summarize-place-bid-attempts.mjs --dir artifacts || true
+
+
+      - name: Generate redacted HTML + PDF failure report
+        if: failure()
+        env:
+          # Redactor inputs — same literals as the log redaction step, so any
+          # excerpt embedded in the report is scrubbed defensively too.
+          REDACT_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          REDACT_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          REDACT_TEST_BIDDER_EMAIL: ${{ secrets.TEST_BIDDER_EMAIL }}
+          REDACT_TEST_BIDDER_PASSWORD: ${{ secrets.TEST_BIDDER_PASSWORD }}
+        run: |
+          node scripts/ci/generate-failure-report.mjs || true
+
+          # Render HTML → PDF via headless Chrome (pre-installed on ubuntu-latest).
+          chrome_bin=""
+          for candidate in google-chrome-stable google-chrome chromium-browser chromium; do
+            if command -v "$candidate" >/dev/null 2>&1; then chrome_bin="$candidate"; break; fi
+          done
+          if [ -n "$chrome_bin" ] && [ -f artifacts/failure-report.html ]; then
+            "$chrome_bin" \
+              --headless=new --disable-gpu --no-sandbox --hide-scrollbars \
+              --run-all-compositor-stages-before-draw \
+              --virtual-time-budget=5000 \
+              --print-to-pdf=artifacts/failure-report.pdf \
+              --print-to-pdf-no-header \
+              "file://$(pwd)/artifacts/failure-report.html" || \
+              echo "::warning::PDF render failed; HTML report still uploaded."
+          else
+            echo "::warning::No headless Chrome found — skipping PDF render."
+          fi
+
+          # Belt-and-braces: refuse to upload the report if any secret literal survived.
+          for var in REDACT_SUPABASE_PUBLISHABLE_KEY REDACT_TEST_BIDDER_EMAIL REDACT_TEST_BIDDER_PASSWORD; do
+            val="${!var}"
+            if [ -n "$val" ] && grep -aFq "$val" artifacts/failure-report.html 2>/dev/null; then
+              echo "::error::Redaction failed for $var in failure-report.html — removing report."
+              rm -f artifacts/failure-report.html artifacts/failure-report.pdf
+              exit 1
+            fi
+          done
+
+      - name: Upload vitest logs & Supabase traces (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rls-vitest-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            artifacts/vitest.log
+            artifacts/vitest-junit.xml
+            artifacts/place-bid-attempt-*.log
+            artifacts/place-bid-attempt-*-junit.xml
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # Per-attempt uploads make it trivial to diff transient reruns side by
+      # side in the Actions UI (each shows up as its own downloadable artifact
+      # named `vitest-log attempt N`). One step per possible attempt keeps
+      # things declarative; `hashFiles(...) != ''` skips attempts the rerunner
+      # never produced. Bump the count if PLACE_BID_MAX_RERUNS goes above 2.
+      - name: Upload vitest log — attempt 1 (on failure)
+        if: failure() && hashFiles('artifacts/place-bid-attempt-1.log') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: vitest-log-attempt-1-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            artifacts/place-bid-attempt-1.log
+            artifacts/place-bid-attempt-1-junit.xml
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload vitest log — attempt 2 (on failure)
+        if: failure() && hashFiles('artifacts/place-bid-attempt-2.log') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: vitest-log-attempt-2-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            artifacts/place-bid-attempt-2.log
+            artifacts/place-bid-attempt-2-junit.xml
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload vitest log — attempt 3 (on failure)
+        if: failure() && hashFiles('artifacts/place-bid-attempt-3.log') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: vitest-log-attempt-3-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            artifacts/place-bid-attempt-3.log
+            artifacts/place-bid-attempt-3-junit.xml
+          if-no-files-found: ignore
+          retention-days: 14
+
+
+      - name: Upload redacted failure report (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rls-failure-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            artifacts/failure-report.html
+            artifacts/failure-report.pdf
+          if-no-files-found: ignore
+          retention-days: 30
+
+      # Sticky PR comment linking to the failure-report artifacts. Uses the
+      # artifacts REST API to resolve real download URLs for THIS run, and
+      # falls back to the run's #artifacts anchor if the API call fails.
+      # Re-runs update the same comment (identified by a hidden marker)
+      # instead of stacking new ones.
+      - name: Comment on PR with failure-report artifact links
+        if: failure() && github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        env:
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        with:
+          script: |
+            const marker = '<!-- rls-tests:failure-comment -->';
+            const { owner, repo } = context.repo;
+            const runId = Number(process.env.RUN_ID);
+            const runAttempt = Number(process.env.RUN_ATTEMPT);
+            const prNumber = context.payload.pull_request?.number;
+            if (!prNumber) {
+              core.info('No PR context — skipping comment.');
+              return;
+            }
+
+            const runUrl =
+              `https://github.com/${owner}/${repo}/actions/runs/${runId}` +
+              (runAttempt > 1 ? `/attempts/${runAttempt}` : '');
+
+            // Resolve artifact download URLs for this run when possible.
+            const wanted = new RegExp(
+              `^(rls-failure-report|rls-vitest-failure|vitest-log-attempt-\\d+)-${runId}-${runAttempt}$`,
+            );
+            let artifactRows = [];
+            try {
+              const listed = await github.paginate(
+                github.rest.actions.listWorkflowRunArtifacts,
+                { owner, repo, run_id: runId, per_page: 100 },
+              );
+              artifactRows = listed
+                .filter((a) => !a.expired && wanted.test(a.name))
+                .sort((a, b) => a.name.localeCompare(b.name))
+                .map((a) => {
+                  const sizeKb = Math.max(1, Math.round(a.size_in_bytes / 1024));
+                  const url =
+                    `https://github.com/${owner}/${repo}/actions/runs/${runId}/artifacts/${a.id}`;
+                  return `| \`${a.name}\` | ${sizeKb} KB | [Download](${url}) |`;
+                });
+            } catch (err) {
+              core.warning(`Could not list artifacts via API: ${err.message}`);
+            }
+
+            const artifactsBlock = artifactRows.length
+              ? [
+                  '| Artifact | Size | Link |',
+                  '| :------- | ---: | :--- |',
+                  ...artifactRows,
+                ].join('\n')
+              : `_Artifact API unavailable — open the [run page](${runUrl}#artifacts) to download._`;
+
+            const body = [
+              marker,
+              '### ❌ RLS integration tests failed',
+              '',
+              `- Workflow run: [#${runId} (attempt ${runAttempt})](${runUrl})`,
+              `- Commit: \`${context.sha.slice(0, 7)}\``,
+              '',
+              '#### Debug artifacts (redacted)',
+              '',
+              artifactsBlock,
+              '',
+              '<sub>Comment auto-updated on each rerun. The failure report PDF/HTML is under `rls-failure-report-*`; per-attempt vitest logs are under `vitest-log-attempt-N-*`.</sub>',
+            ].join('\n');
+
+            // Find and update an existing sticky comment, else create one.
+            const existing = await github.paginate(
+              github.rest.issues.listComments,
+              { owner, repo, issue_number: prNumber, per_page: 100 },
+            );
+            const prior = existing.find(
+              (c) => c.user?.type === 'Bot' && c.body?.includes(marker),
+            );
+            if (prior) {
+              await github.rest.issues.updateComment({
+                owner, repo, comment_id: prior.id, body,
+              });
+              core.info(`Updated sticky comment #${prior.id}.`);
+            } else {
+              const created = await github.rest.issues.createComment({
+                owner, repo, issue_number: prNumber, body,
+              });
+              core.info(`Created sticky comment #${created.data.id}.`);
+            }
+
+
+

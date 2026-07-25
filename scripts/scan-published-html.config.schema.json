@@ -1,0 +1,77 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "scan-published-html config",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "tokens": {
+      "type": "array",
+      "description": "Tokens that must NOT appear in any served HTML. Provide exactly one of `value` (literal), `fragments` (joined at runtime so the config file itself does not contain the assembled string), or `pattern` (regex source, matched against the served HTML).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "value": { "type": "string", "minLength": 1 },
+          "fragments": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 },
+            "minItems": 2
+          },
+          "pattern": {
+            "type": "string",
+            "minLength": 1,
+            "description": "JavaScript regex source (no surrounding slashes). Use `patternFlags` for flags. `caseInsensitive` adds an implicit `i` flag when true."
+          },
+          "patternFlags": {
+            "type": "string",
+            "pattern": "^[gimsuy]*$",
+            "description": "Optional regex flags. `g` is always enforced internally so multi-hit reporting works."
+          },
+          "description": { "type": "string" },
+          "caseInsensitive": { "type": "boolean", "default": true }
+        },
+        "oneOf": [
+          { "required": ["value"] },
+          { "required": ["fragments"] },
+          { "required": ["pattern"] }
+        ]
+      }
+    },
+
+    "extraRoutes": {
+      "type": "array",
+      "description": "Additional route paths to scan beyond those discovered from sitemap.xml.",
+      "items": { "type": "string", "pattern": "^/" }
+    },
+    "skipRoutes": {
+      "type": "array",
+      "description": "Route paths to exclude from the scan (exact match).",
+      "items": { "type": "string", "pattern": "^/" }
+    },
+    "defaultEnvironment": {
+      "type": "string",
+      "description": "Environment name to apply when neither --env nor SCAN_ENV is set."
+    },
+    "environments": {
+      "type": "object",
+      "description": "Named per-environment overlays. Selected via CLI --env <name> or SCAN_ENV. Applied on top of the base config.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "baseUrl": { "type": "string", "format": "uri", "description": "Fallback base URL when no CLI/env arg is given." },
+          "tokens": { "type": "array", "description": "If set, REPLACES the base `tokens` array for this environment.", "items": { "$ref": "#/properties/tokens/items" } },
+          "addTokens": { "type": "array", "description": "Tokens to append on top of the base (or replaced) list.", "items": { "$ref": "#/properties/tokens/items" } },
+          "removeTokenIds": { "type": "array", "description": "Token ids to remove from the merged list.", "items": { "type": "string", "minLength": 1 } },
+          "extraRoutes": { "type": "array", "items": { "type": "string", "pattern": "^/" } },
+          "skipRoutes": { "type": "array", "items": { "type": "string", "pattern": "^/" } }
+        }
+      }
+    }
+  },
+  "required": ["tokens"]
+}
+

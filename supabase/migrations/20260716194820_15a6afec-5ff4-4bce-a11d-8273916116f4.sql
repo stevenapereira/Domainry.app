@@ -1,0 +1,1 @@
+ALTER TABLE public.listings ADD COLUMN IF NOT EXISTS min_rental_months integer NOT NULL DEFAULT 3 CHECK (min_rental_months >= 1);

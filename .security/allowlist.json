@@ -1,0 +1,5 @@
+{
+  "$schema": "./allowlist.schema.json",
+  "_comment": "Suppress specific known vulnerabilities that we accept temporarily. Every entry MUST have an expires date (YYYY-MM-DD, UTC). Expired entries are ignored (finding re-fails the build). Match on advisoryId (GHSA-*) OR on package+cve pair. Keep this list small and review before each expiration.",
+  "suppressions": []
+}

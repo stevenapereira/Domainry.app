@@ -1,0 +1,1 @@
+REVOKE SELECT (current_bidder_id, winner_id, second_chance_bidder_id) ON public.auctions FROM anon;

@@ -1,0 +1,1 @@
+ALTER TABLE public.dropped_domains ADD COLUMN IF NOT EXISTS affiliate_override_url text;

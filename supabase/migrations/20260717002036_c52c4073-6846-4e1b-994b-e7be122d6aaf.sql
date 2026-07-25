@@ -1,0 +1,1 @@
+ALTER TABLE public.auctions ADD COLUMN IF NOT EXISTS timezone text;

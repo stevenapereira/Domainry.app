@@ -1,0 +1,69 @@
+name: Verify Published HTML
+
+# Runs after every deploy to production and on a schedule as drift protection.
+# Fails the workflow if any served HTML contains the editor-origin token,
+# which acts as a hard guardrail against the badge or its markup regressing
+# into the published output.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      base-url:
+        description: "Optional base URL override (applied to every environment in the matrix)"
+        required: false
+        default: ""
+        type: string
+  schedule:
+    # Every 6 hours — catches drift if the editor/platform re-injects the badge.
+    - cron: "17 */6 * * *"
+
+concurrency:
+  group: verify-published-html-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    name: Scan ${{ matrix.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [production, staging, preview]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install preflight deps
+        run: npm install --no-save --no-audit --no-fund ajv ajv-formats
+
+      - name: Preflight — validate scan config against schema
+        run: node scripts/validate-scan-config.mjs
+
+      # Push deploys take up to ~90 s to propagate to the CDN. Skip the wait
+      # for manual runs and scheduled drift runs.
+      - name: Wait for deploy propagation
+        if: github.event_name == 'push' && matrix.environment == 'production'
+        run: sleep 90
+
+      - name: Scan published HTML (${{ matrix.environment }})
+        env:
+          SCAN_ENV: ${{ matrix.environment }}
+          SCAN_BASE_URL: ${{ github.event.inputs.base-url }}
+        run: |
+          if [ -n "$SCAN_BASE_URL" ]; then
+            node scripts/scan-published-html.mjs --env "$SCAN_ENV" "$SCAN_BASE_URL"
+          else
+            node scripts/scan-published-html.mjs --env "$SCAN_ENV"
+          fi
+
+

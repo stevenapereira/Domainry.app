@@ -1,0 +1,43 @@
+{
+  "$schema": "./scan-published-html.config.schema.json",
+  "tokens": [
+    {
+      "id": "editor-origin",
+      "fragments": ["lov", "able"],
+      "description": "Editor origin token — stored as fragments so this config file itself never contains the assembled string.",
+      "caseInsensitive": true
+    }
+  ],
+  "extraRoutes": [],
+  "skipRoutes": [],
+  "defaultEnvironment": "production",
+  "environments": {
+    "production": {
+      "baseUrl": "https://domainry.app"
+    },
+    "staging": {
+      "baseUrl": "https://project--48b16d74-b6e0-4c6c-9f26-1c6d86cd1306-dev.lovable.app",
+      "skipRoutes": ["/sitemap.xml", "/robots.txt"],
+      "addTokens": [
+        {
+          "id": "editor-origin-variants",
+          "pattern": "lov[\\W_]*able",
+          "description": "Catches obfuscated variants like 'lov-able' or 'lov_able' in preview HTML.",
+          "caseInsensitive": true
+        }
+      ]
+    },
+    "preview": {
+      "baseUrl": "https://id-preview--48b16d74-b6e0-4c6c-9f26-1c6d86cd1306.lovable.app",
+      "removeTokenIds": ["editor-origin"],
+      "addTokens": [
+        {
+          "id": "editor-origin-preview",
+          "fragments": ["lov", "able"],
+          "description": "Preview build legitimately serves the editor origin; keep only strict variants if needed.",
+          "caseInsensitive": true
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "$schema": "./service-role-allowlist.schema.json",
+  "description": "Whitelist of files in user-facing request paths that intentionally use supabaseAdmin / client.server (service_role). Every entry must justify why RLS bypass is required and be re-reviewed on expiry.",
+  "entries": [
+    {
+      "path": "src/lib/preview-seed.functions.ts",
+      "reason": "Preview-only admin auth seeding (auth.admin.* requires service_role). Gated by admin check.",
+      "owner": "platform",
+      "expires": "2026-12-31"
+    },
+    {
+      "path": "src/lib/dropped-domains.functions.ts",
+      "reason": "Background ingestion + admin-gated writes for drop discovery; RDAP + system rows insert bypasses per-user RLS.",
+      "owner": "platform",
+      "expires": "2026-12-31"
+    },
+    {
+      "path": "src/lib/moderation.functions.ts",
+      "reason": "Admin-only moderation actions read/write across all users' listings; requireAdmin enforced before every call.",
+      "owner": "platform",
+      "expires": "2026-12-31"
+    },
+    {
+      "path": "src/lib/metrics-overview.functions.ts",
+      "reason": "Admin analytics aggregates across all users (profiles join without public slug). requireAdmin enforced.",
+      "owner": "platform",
+      "expires": "2026-12-31"
+    },
+    {
+      "path": "src/lib/marketplace.functions.ts",
+      "reason": "Admin-gated publish/moderation branches only; user-scoped reads have been migrated to context.supabase.",
+      "owner": "platform",
+      "expires": "2026-12-31"
+    },
+    {
+      "path": "src/lib/blog-news.functions.ts",
+      "reason": "Scheduled ingestion + admin-gated CMS writes; system-owned rows have no owning user for RLS.",
+      "owner": "platform",
+      "expires": "2026-12-31"
+    },
+    {
+      "path": "src/routes/api/public/seed-demo.ts",
+      "reason": "Public seed endpoint gated by shared secret header; writes seed rows that have no owning user.",
+      "owner": "platform",
+      "expires": "2026-12-31"
+    },
+    {
+      "path": "src/lib/issue-reports.functions.ts",
+      "reason": "Anonymous issue submissions insert with system-owned rows; admin-only reads.",
+      "owner": "platform",
+      "expires": "2026-12-31"
+    },
+    {
+      "path": "src/lib/promotions.functions.ts",
+      "reason": "Stripe webhook activation + admin analytics; RLS bypass required for cross-user promotion lifecycle.",
+      "owner": "platform",
+      "expires": "2026-12-31"
+    },
+    {
+      "path": "src/lib/sales.functions.ts",
+      "reason": "Admin sales dashboards aggregate across all users incl. profiles join.",
+      "owner": "platform",
+      "expires": "2026-12-31"
+    },
+    {
+      "path": "src/lib/listing-valuations.functions.ts",
+      "reason": "System-owned valuation cache writes shared across users.",
+      "owner": "platform",
+      "expires": "2026-12-31"
+    },
+    {
+      "path": "src/lib/admin-users.functions.ts",
+      "reason": "Admin user management requires auth.admin.* (service_role only). requireAdmin enforced.",
+      "owner": "platform",
+      "expires": "2026-12-31"
+    },
+    {
+      "path": "src/lib/affiliate-reconcile.functions.ts",
+      "reason": "Admin reconciliation across all users' affiliate conversions.",
+      "owner": "platform",
+      "expires": "2026-12-31"
+    },
+    {
+      "path": "src/lib/seo-reports.functions.ts",
+      "reason": "Stripe webhook completion writes reports with no owning user context.",
+      "owner": "platform",
+      "expires": "2026-12-31"
+    },
+    {
+      "path": "src/routes/api/public/hooks/affiliate-postback.ts",
+      "reason": "External affiliate network postback verified by HMAC signature before service_role write.",
+      "owner": "platform",
+      "expires": "2026-12-31"
+    },
+    {
+      "path": "src/routes/api/public/hooks/blog-fetch-news.ts",
+      "reason": "Cron endpoint (verified secret) writes system-owned news rows.",
+      "owner": "platform",
+      "expires": "2026-12-31"
+    },
+    {
+      "path": "src/lib/affiliate-postback-logs.functions.ts",
+      "reason": "Admin-only postback log listing across all callers.",
+      "owner": "platform",
+      "expires": "2026-12-31"
+    },
+    {
+      "path": "src/lib/affiliate-audit.functions.ts",
+      "reason": "Admin-only affiliate audit reads across all users.",
+      "owner": "platform",
+      "expires": "2026-12-31"
+    },
+    {
+      "path": "src/routes/api/public/hooks/drop-click.ts",
+      "reason": "Public click tracker inserts anonymous events; no owning user for RLS.",
+      "owner": "platform",
+      "expires": "2026-12-31"
+    },
+    {
+      "path": "src/routes/api/public/hooks/drops-takeover.ts",
+      "reason": "Cron endpoint (verified secret) rotates scheduled homepage takeover; system-owned rows.",
+      "owner": "platform",
+      "expires": "2026-12-31"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+name: Server-only imports
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  scan-source:
+    name: Scan source import graph
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run source scanner (forbidden specifiers)
+        run: node scripts/scan-server-only-imports.mjs
+      - name: Run source scanner (.server.ts reachability)
+        run: node scripts/scan-server-module-reachability.mjs
+
+  scan-bundle:
+    name: Verify production client bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install deps
+        run: bun install --frozen-lockfile
+      - name: Build production bundle
+        run: bun run build
+      - name: Scan dist/client for server-only markers
+        run: node scripts/scan-client-bundle.mjs

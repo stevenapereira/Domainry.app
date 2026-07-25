@@ -1,0 +1,104 @@
+name: Tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    name: Vitest (checkout flow)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Run checkout tests
+        run: |
+          bun run test -- \
+            src/components/__tests__/StripeEmbeddedCheckout.test.tsx \
+            src/routes/__tests__/checkout.return.test.tsx \
+            src/routes/__tests__/checkout.return.states.test.tsx \
+            src/routes/__tests__/checkout.return.integration.test.tsx
+
+  coverage:
+    name: Vitest coverage threshold
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Ratchet: raise these numbers as the suite grows. Any drop below the
+    # configured floor fails the job (vitest exits non-zero on threshold
+    # violations), which blocks the PR check.
+    env:
+      COVERAGE_LINES: "5"
+      COVERAGE_FUNCTIONS: "5"
+      COVERAGE_BRANCHES: "5"
+      COVERAGE_STATEMENTS: "5"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Run vitest with coverage (enforces threshold)
+        # Scope coverage to the same suite the checkout job runs so the
+        # floor reflects the CI-verified surface. Expand this list as
+        # additional suites are stabilized in CI.
+        run: |
+          bun run test:coverage -- \
+            src/components/__tests__/StripeEmbeddedCheckout.test.tsx \
+            src/routes/__tests__/checkout.return.test.tsx \
+            src/routes/__tests__/checkout.return.states.test.tsx \
+            src/routes/__tests__/checkout.return.integration.test.tsx
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vitest-coverage
+          path: |
+            coverage/
+            !coverage/tmp
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Coverage summary in job log
+        if: always()
+        run: |
+          if [ -f coverage/coverage-summary.json ]; then
+            {
+              echo "### Vitest coverage summary"
+              echo ''
+              echo '| Metric | Covered % | Floor % |'
+              echo '|---|---|---|'
+              node -e '
+                const s = require("./coverage/coverage-summary.json").total;
+                const floor = {
+                  lines: process.env.COVERAGE_LINES,
+                  functions: process.env.COVERAGE_FUNCTIONS,
+                  branches: process.env.COVERAGE_BRANCHES,
+                  statements: process.env.COVERAGE_STATEMENTS,
+                };
+                for (const k of ["lines","functions","branches","statements"]) {
+                  console.log(`| ${k} | ${s[k].pct}% | ${floor[k]}% |`);
+                }
+              '
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No coverage-summary.json produced." >> "$GITHUB_STEP_SUMMARY"
+          fi

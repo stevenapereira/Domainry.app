@@ -1,0 +1,1 @@
+CREATE POLICY "Users can read own drop_clicks" ON public.drop_clicks FOR SELECT TO authenticated USING (auth.uid() = user_id);

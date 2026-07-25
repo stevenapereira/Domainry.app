@@ -1,0 +1,367 @@
+name: Dependency Audit
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    # Weekly Monday 06:00 UTC — catches newly disclosed CVEs in existing deps.
+    - cron: "0 6 * * 1"
+
+jobs:
+  audit:
+    name: bun audit (high+critical)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Required for cosign keyless signing via GitHub OIDC (Sigstore Fulcio).
+    # id-token: OIDC token used as the signing identity.
+    # contents: read to check out the repo. attestations: write to publish
+    # a build provenance attestation attached to the SBOM artifact.
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      security-events: write
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # Fail fast on a malformed allowlist so a typo (`advisryId`, bogus date,
+      # extra field) doesn't silently disable suppression enforcement below.
+      - name: Validate allowlist schema
+        run: node scripts/validate-allowlist.mjs .security/allowlist.schema.json .security/allowlist.json
+
+      # Fail the build if any user-facing request path uses supabaseAdmin /
+      # client.server (service_role) without a non-expired entry in
+      # .security/service-role-allowlist.json. Prevents RLS bypass from
+      # sneaking into client-reachable server functions or public route handlers.
+      - name: Scan service_role usage
+        run: node scripts/scan-service-role.mjs
+
+      # Emit machine-readable audit output first; the allowlist filter
+      # decides pass/fail so we can suppress accepted CVEs with an
+      # expiration date without silently disabling `bun audit`.
+      - name: Audit (JSON)
+        run: bun audit --prod --json > audit.json || true
+
+      # Fails the build on any HIGH/CRITICAL advisory not covered by a
+      # non-expired entry in .security/allowlist.json. Expired entries
+      # also fail the build so accepted risks get re-reviewed on time.
+      - name: Enforce audit allowlist
+        id: audit-allowlist
+        run: node scripts/audit-allowlist.mjs audit.json .security/allowlist.json
+        continue-on-error: true
+
+      # Convert the filtered audit into SARIF so GitHub code scanning can
+      # annotate package.json / bun.lock, dedupe across runs, and show a
+      # trend line on the Security tab. Runs regardless of allowlist pass/fail
+      # so suppressed items still contribute to trends.
+      - name: Convert audit to SARIF
+        if: always()
+        run: node scripts/audit-sarif.mjs audit.json .security/allowlist.json audit-sarif/bun-audit.sarif
+
+      - name: Upload audit SARIF to code scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: audit-sarif/bun-audit.sarif
+          category: bun-audit
+
+      - name: Upload audit SARIF as artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: audit-sarif-${{ github.sha }}
+          path: audit-sarif/
+          retention-days: 90
+
+      # Re-raise allowlist failure AFTER SARIF upload so trend data is
+      # captured even on red builds.
+      - name: Fail on unsuppressed advisories
+        if: steps.audit-allowlist.outcome == 'failure'
+        run: exit 1
+
+
+      # CycloneDX SBOM — full component inventory (direct + transitive) with
+      # versions, licenses, and purls. Uploaded as a build artifact so you
+      # can diff between runs and feed it into vuln trackers (Dependency-Track,
+      # GitHub Dependency Graph, etc.).
+      - name: Generate CycloneDX SBOM
+        run: |
+          mkdir -p sbom
+          bunx @cyclonedx/cdxgen@latest \
+            -t bun \
+            -o sbom/bom.json \
+            --spec-version 1.5 \
+            --project-name "$GITHUB_REPOSITORY" \
+            --project-version "${GITHUB_SHA::7}" \
+            .
+
+      # Record a SHA-256 checksum of the SBOM. Signature verifiers can use
+      # this to detect any drift between the artifact and what was signed.
+      - name: Checksum SBOM
+        run: |
+          sha256sum sbom/bom.json | tee sbom/bom.json.sha256
+
+      # Sign the SBOM with cosign in KEYLESS mode. No private key is stored:
+      # cosign requests a short-lived certificate from Sigstore Fulcio bound
+      # to this workflow's OIDC identity (repo + ref + workflow path), and
+      # publishes the signature to the public Rekor transparency log. Anyone
+      # can later verify supply-chain integrity with:
+      #   cosign verify-blob \
+      #     --certificate sbom/bom.json.crt \
+      #     --signature sbom/bom.json.sig \
+      #     --certificate-identity-regexp \
+      #        'https://github.com/<owner>/<repo>/.github/workflows/audit.yml@.*' \
+      #     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+      #     sbom/bom.json
+      - name: Install cosign
+        uses: sigstore/cosign-installer@v3
+        with:
+          cosign-release: v2.4.1
+
+      - name: Sign SBOM (keyless via Sigstore)
+        env:
+          COSIGN_YES: "true"
+        run: |
+          cosign sign-blob \
+            --yes \
+            --output-signature sbom/bom.json.sig \
+            --output-certificate sbom/bom.json.crt \
+            sbom/bom.json
+          echo "Signature and certificate written to sbom/"
+
+      # Verify the SBOM signature BEFORE any upload/promotion so a corrupt
+      # or mismatched signature fails the build early. Uses cosign keyless
+      # verification bound to this workflow's OIDC identity (repo + workflow
+      # path + issuer) and cross-checks the SHA-256 checksum recorded above.
+      # This is the same command downstream consumers run, so a green step
+      # here proves the published artifact is independently verifiable.
+      - name: Verify SBOM signature (cosign)
+        env:
+          COSIGN_EXPERIMENTAL: "1"
+          IDENTITY_REGEX: "^https://github.com/${{ github.repository }}/.github/workflows/audit.yml@.*$"
+        run: |
+          set -euo pipefail
+          echo "Re-checking SBOM checksum before signature verification…"
+          sha256sum -c sbom/bom.json.sha256
+          echo "Verifying cosign keyless signature…"
+          cosign verify-blob \
+            --certificate sbom/bom.json.crt \
+            --signature sbom/bom.json.sig \
+            --certificate-identity-regexp "$IDENTITY_REGEX" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            sbom/bom.json
+          echo "✅ SBOM signature verified against Sigstore Fulcio + Rekor."
+
+      # In-toto build provenance attestation attached to the SBOM. GitHub
+      # stores it against the repo's Attestations tab and it's verifiable
+      # with `gh attestation verify` — an independent integrity trail
+      # alongside the cosign signature.
+      - name: Attest SBOM provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: sbom/bom.json
+
+      # Independently verify the build provenance attestation with the GitHub
+      # CLI before we upload/promote. Fails the build if the attestation
+      # can't be resolved back to this workflow run.
+      - name: Verify SBOM attestation (gh attestation)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh attestation verify sbom/bom.json \
+            --repo "${{ github.repository }}" \
+            --predicate-type https://slsa.dev/provenance/v1
+
+      - name: Upload SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-cyclonedx-${{ github.sha }}
+          path: |
+            sbom/bom.json
+            sbom/bom.json.sha256
+            sbom/bom.json.sig
+            sbom/bom.json.crt
+          retention-days: 90
+
+
+      # Restore the previous run's SBOM so we can diff against it. Cache key
+      # is per-branch; restore-keys falls back to any prior SBOM on that
+      # branch. First run on a branch = no baseline (diff step passes).
+      - name: Restore previous SBOM
+        id: sbom-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: sbom-previous/bom.json
+          key: sbom-baseline-${{ github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            sbom-baseline-${{ github.ref_name }}-
+            sbom-baseline-${{ github.base_ref }}-
+            sbom-baseline-main-
+
+      # Diff current vs previous SBOM; fail when a NEWLY added or upgraded
+      # component matches a high/critical advisory in audit.json.
+      - name: SBOM diff (fail on new high/critical packages)
+        id: sbom-diff
+        run: node scripts/sbom-diff.mjs
+
+      # Emit GitHub Check annotations for each SBOM diff violation so PR
+      # reviewers see failures inline on the Files changed tab, attached to
+      # package.json (direct dep) or bun.lock (transitive) at the exact line.
+      # Runs even when sbom-diff failed so annotations appear on red builds.
+      - name: Annotate SBOM diff violations
+        if: always() && hashFiles('sbom-diff/report.json') != ''
+        run: node scripts/sbom-diff-annotate.mjs
+
+      - name: Upload SBOM diff
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-diff-${{ github.sha }}
+          path: sbom-diff/
+          retention-days: 90
+
+      - name: SBOM diff summary
+        if: always()
+        run: cat sbom-diff/report.md >> "$GITHUB_STEP_SUMMARY"
+
+      # Save current SBOM as the new baseline for the next run on this branch.
+      # Only on push events — PRs must not poison the branch baseline.
+      - name: Save SBOM baseline
+        if: github.event_name == 'push' && success()
+        run: |
+          mkdir -p sbom-previous
+          cp sbom/bom.json sbom-previous/bom.json
+      - name: Cache SBOM baseline
+        if: github.event_name == 'push' && success()
+        uses: actions/cache/save@v4
+        with:
+          path: sbom-previous/bom.json
+          key: sbom-baseline-${{ github.ref_name }}-${{ github.sha }}
+
+      # License compliance — parse the SBOM, classify each component against
+      # the policy in scripts/license-report.mjs, and fail the build on any
+      # disallowed license (strong copyleft, non-commercial, SSPL, BUSL).
+      # Weak copyleft / unknown are reported but non-blocking.
+      - name: Generate license compliance report
+        id: licenses
+        run: node scripts/license-report.mjs
+
+      - name: Upload license report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: license-report-${{ github.sha }}
+          path: license-report/
+          retention-days: 90
+
+      - name: License summary
+        if: always()
+        run: cat license-report/report.md >> "$GITHUB_STEP_SUMMARY"
+
+      # Post (or update) a concise license compliance comment on the PR so
+      # reviewers see failures inline without downloading artifacts. Uses a
+      # hidden marker to update the same comment on each push instead of
+      # spamming new ones.
+      - name: Build PR comment body
+        if: always() && github.event_name == 'pull_request'
+        run: node scripts/license-pr-comment.mjs > license-report/pr-comment.md
+
+      - name: Post license compliance PR comment
+        if: always() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          MARKER="<!-- lovable-license-compliance -->"
+          BODY_FILE=license-report/pr-comment.md
+          EXISTING=$(gh api "repos/$REPO/issues/$PR_NUMBER/comments" \
+            --jq ".[] | select(.body | contains(\"$MARKER\")) | .id" | head -n1)
+          if [ -n "$EXISTING" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$EXISTING" \
+              -f body="$(cat "$BODY_FILE")" > /dev/null
+          else
+            gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" \
+              -f body="$(cat "$BODY_FILE")" > /dev/null
+          fi
+
+      # Ship the SBOM + diff + audit payload to the app's admin dashboard.
+      # Requires repo secrets SBOM_INGEST_URL (e.g.
+      # https://domainry.lovable.app/api/public/sbom-ingest) and
+      # SBOM_INGEST_SECRET (matches the same-named app env var). Skipped when
+      # either secret is missing so forks/PRs don't fail.
+      - name: Ingest SBOM into admin dashboard
+        if: github.event_name == 'push'
+        env:
+          SBOM_INGEST_URL: ${{ secrets.SBOM_INGEST_URL }}
+          SBOM_INGEST_SECRET: ${{ secrets.SBOM_INGEST_SECRET }}
+        run: node scripts/sbom-ingest.mjs
+        continue-on-error: true
+
+      # Fetch aggregated per-component history from the app and render a
+      # browsable single-file HTML report (plus history.json) showing when
+      # each component first appeared and every version change since.
+      # Runs only when we just ingested a fresh snapshot; SBOM_HISTORY_URL
+      # is derived from SBOM_INGEST_URL so no extra secret is needed.
+      - name: Generate SBOM history report
+        if: github.event_name == 'push' && env.SBOM_INGEST_URL != '' && env.SBOM_INGEST_SECRET != ''
+        env:
+          SBOM_INGEST_URL: ${{ secrets.SBOM_INGEST_URL }}
+          SBOM_INGEST_SECRET: ${{ secrets.SBOM_INGEST_SECRET }}
+        run: |
+          export SBOM_HISTORY_URL="${SBOM_INGEST_URL%/sbom-ingest}/sbom-history"
+          node scripts/sbom-history-report.mjs
+        continue-on-error: true
+
+      - name: Upload SBOM history report
+        if: hashFiles('sbom-history/index.html') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-history-${{ github.sha }}
+          path: sbom-history/
+          retention-days: 90
+
+
+      # Push to GitHub's Dependency Graph so Dependabot alerts surface
+      # transitive vulns automatically on the Security tab.
+      - name: Submit SBOM to Dependency Graph
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: advanced-security/spdx-dependency-submission-action@v0.1.1
+        with:
+          filePath: sbom/
+        continue-on-error: true
+
+  # Dedicated promotion gate. Runs AFTER `audit` uploads the SBOM artifact
+  # and re-downloads it fresh from artifact storage to re-run checksum +
+  # cosign + attestation verification. This guarantees the exact bytes a
+  # downstream workflow (release, deploy, cross-workflow reuse via
+  # `workflow_run`, or a manual `gh run download` days later) would consume
+  # are still valid — not just the in-memory copy that the signing job saw.
+  promote-verify:
+    name: Promote — re-verify SBOM
+    needs: audit
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/promote-verify.yml
+    with:
+      artifact-name: sbom-cyclonedx-${{ github.sha }}
+      artifact-run-id: ${{ github.run_id }}
+      identity-regex: ^https://github.com/${{ github.repository }}/.github/workflows/audit.yml@.*$
+    permissions:
+      contents: read
+      attestations: read
+      actions: read
+      id-token: write
+

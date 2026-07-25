@@ -1,0 +1,1 @@
+ALTER TABLE public.credential_reencrypt_jobs ADD COLUMN IF NOT EXISTS verification jsonb;

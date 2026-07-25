@@ -1,0 +1,117 @@
+name: Promote — Re-verify Artifacts
+
+# Reusable workflow that any promotion pipeline (release, deploy, cross-repo
+# reuse, manual re-run) MUST call before shipping an SBOM artifact.
+#
+# Why a dedicated step?
+#   The signing job already verifies immediately after signing. But artifacts
+#   get reused later — a downstream release workflow, a `workflow_run` trigger,
+#   or a manual `gh run download` for a hotfix — and the bytes on disk could
+#   have been swapped, truncated, or subtly corrupted in transit. This job
+#   re-runs the SAME verification a third-party consumer would run, against
+#   the artifact as it actually sits in artifact storage at promotion time.
+#
+# Fails closed: any checksum mismatch, cosign failure, or missing attestation
+# blocks the calling workflow.
+
+on:
+  workflow_call:
+    inputs:
+      artifact-name:
+        description: "SBOM artifact name to re-verify (e.g. sbom-cyclonedx-<sha>)"
+        required: true
+        type: string
+      artifact-run-id:
+        description: "Run ID that produced the artifact. Defaults to the current run."
+        required: false
+        type: string
+        default: ""
+      identity-regex:
+        description: "cosign --certificate-identity-regexp for the signing workflow."
+        required: true
+        type: string
+      oidc-issuer:
+        description: "cosign --certificate-oidc-issuer."
+        required: false
+        type: string
+        default: "https://token.actions.githubusercontent.com"
+  workflow_dispatch:
+    inputs:
+      artifact-name:
+        description: "SBOM artifact name to re-verify"
+        required: true
+        type: string
+      artifact-run-id:
+        description: "Run ID that produced the artifact (blank = latest on default branch)"
+        required: false
+        type: string
+        default: ""
+      identity-regex:
+        description: "cosign --certificate-identity-regexp"
+        required: true
+        default: "^https://github.com/.+/.github/workflows/audit.yml@.*$"
+        type: string
+      oidc-issuer:
+        description: "cosign --certificate-oidc-issuer"
+        required: false
+        default: "https://token.actions.githubusercontent.com"
+        type: string
+
+jobs:
+  reverify:
+    name: Re-verify SBOM before promotion
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # attestations:read lets `gh attestation verify` fetch the stored
+      # provenance from the repo's Attestations API.
+      attestations: read
+      actions: read
+      id-token: write
+    steps:
+      - name: Checkout (for reverify script)
+        uses: actions/checkout@v4
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@v3
+        with:
+          cosign-release: v2.4.1
+
+      # Pull the artifact fresh from artifact storage — do NOT trust any
+      # in-memory copy from an earlier job. This is the whole point: prove
+      # the stored bytes still verify.
+      - name: Download SBOM artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: sbom/
+          run-id: ${{ inputs.artifact-run-id || github.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+
+      - name: List downloaded artifact
+        run: ls -la sbom/
+
+      - name: Re-verify SBOM (checksum + cosign + attestation)
+        env:
+          SBOM_DIR: sbom
+          IDENTITY_REGEX: ${{ inputs.identity-regex }}
+          OIDC_ISSUER: ${{ inputs.oidc-issuer }}
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          chmod +x scripts/reverify-sbom.sh
+          scripts/reverify-sbom.sh
+
+      - name: Promotion gate summary
+        if: always()
+        run: |
+          {
+            echo "## Promotion re-verify"
+            echo ""
+            echo "- Artifact: \`${{ inputs.artifact-name }}\`"
+            echo "- Source run: \`${{ inputs.artifact-run-id || github.run_id }}\`"
+            echo "- Identity regex: \`${{ inputs.identity-regex }}\`"
+            echo "- Result: ${{ job.status }}"
+          } >> "$GITHUB_STEP_SUMMARY"
