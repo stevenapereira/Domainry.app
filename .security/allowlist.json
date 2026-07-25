@@ -1,0 +1,26 @@
+{
+  "$schema": "./allowlist.schema.json",
+  "_comment": "Suppress specific known vulnerabilities that we accept temporarily. Every entry MUST have an expires date (YYYY-MM-DD, UTC). Expired entries are ignored (finding re-fails the build). Match on advisoryId (GHSA-*) OR on package+cve pair. Keep this list small and review before each expiration.",
+  "suppressions": [
+    {
+      "advisoryId": "GHSA-4r6h-8v6p-xvw6",
+      "reason": "xlsx (SheetJS) is no longer published to npm and has no fixed release; used only for admin-side spreadsheet export of data we generate ourselves, never for parsing untrusted uploads.",
+      "expires": "2026-10-23"
+    },
+    {
+      "advisoryId": "GHSA-5pgg-2g8v-p4x9",
+      "reason": "xlsx (SheetJS) ReDoS; no fixed release on npm. Only reached from admin export paths with our own data, not untrusted input.",
+      "expires": "2026-10-23"
+    },
+    {
+      "advisoryId": "GHSA-r28c-9q8g-f849",
+      "reason": "postcss source-map path traversal reached only through vite at build time on trusted sources; no patched version available yet.",
+      "expires": "2026-10-23"
+    },
+    {
+      "advisoryId": "GHSA-52cp-r559-cp3m",
+      "reason": "js-yaml merge-key DoS via eslint/tanstack build tooling only; no patched version available and no runtime YAML parsing of untrusted input.",
+      "expires": "2026-10-23"
+    }
+  ]
+}

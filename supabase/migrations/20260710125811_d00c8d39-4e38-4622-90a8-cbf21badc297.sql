@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.relist_expired_grace_rentals() FROM PUBLIC, anon, authenticated;

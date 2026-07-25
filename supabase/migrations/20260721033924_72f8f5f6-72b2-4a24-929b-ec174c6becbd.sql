@@ -1,0 +1,1 @@
+ALTER TYPE public.registrar ADD VALUE IF NOT EXISTS 'sav';

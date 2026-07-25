@@ -1,0 +1,1 @@
+ALTER TABLE public.blog_posts ADD COLUMN IF NOT EXISTS auto_regen_paused boolean NOT NULL DEFAULT false;

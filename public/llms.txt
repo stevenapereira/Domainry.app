@@ -1,0 +1,16 @@
+# Domainry
+
+> A private auction house for premium domain names. Buy outright, lease monthly, place a bid, or list your own.
+
+Domainry is a curated marketplace for buying, renting, and auctioning premium domain names. Every listing is verified via DNS TXT ownership. Sellers keep 90% of each sale. Buyers can pay outright, lease monthly with option to buy, place bids in timed auctions, or make private offers.
+
+## Pages
+- [Home](/): Overview of the vault and featured listings.
+- [Browse](/browse): Search and filter every domain currently listed.
+- [Auctions](/auctions): Live timed auctions and current bids.
+- [Dropped domains](/drops): Curated recently-expired names refreshed daily with valuation estimates.
+- [Pricing](/pricing): Seller fees and buyer terms.
+- [How it works](/how-it-works): The four steps to buy, rent, or auction a domain.
+
+## Optional
+- [Sign in / sign up](/auth): Account creation for listing or bidding.

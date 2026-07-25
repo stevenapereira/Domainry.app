@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.publish_scheduled_blog_posts() FROM PUBLIC, anon, authenticated;

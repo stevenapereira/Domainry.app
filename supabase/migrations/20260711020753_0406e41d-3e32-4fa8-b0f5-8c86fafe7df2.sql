@@ -1,0 +1,1 @@
+update public.blog_posts set cover_image_url = 'https://domainry.lovable.app/blog-covers/' || slug || '.jpg' where cover_image_url is null and slug in ('welcome-to-domainry-launch','guide-domain-investing-101','guide-marketplace-strategy','guide-buying-premium-names');

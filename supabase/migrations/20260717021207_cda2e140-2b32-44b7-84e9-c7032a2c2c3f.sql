@@ -1,0 +1,1 @@
+GRANT SELECT ON public.auctions TO anon;

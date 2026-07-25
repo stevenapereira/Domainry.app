@@ -1,0 +1,55 @@
+{
+  "$schema": "./redaction-config.schema.json",
+  "version": 1,
+  "description": "Redaction patterns for CI log/trace scrubbing. Bump `version` on any change. Consumed by scripts/ci/redact-logs.mjs and scripts/ci/annotate-place-bid-failures.mjs.",
+  "literalEnvVars": [
+    "REDACT_SUPABASE_PUBLISHABLE_KEY",
+    "REDACT_TEST_BIDDER_EMAIL",
+    "REDACT_TEST_BIDDER_PASSWORD",
+    "REDACT_SUPABASE_URL"
+  ],
+  "patterns": [
+    {
+      "id": "supabase-sb-key",
+      "description": "Supabase publishable / secret key formats.",
+      "regex": "\\bsb_(publishable|secret)_[A-Za-z0-9_-]{10,}",
+      "flags": "g",
+      "replacement": "<redacted:sb-key>"
+    },
+    {
+      "id": "jwt",
+      "description": "JWT-shaped tokens (three base64url segments).",
+      "regex": "\\beyJ[A-Za-z0-9_-]{5,}\\.[A-Za-z0-9_-]{5,}\\.[A-Za-z0-9_-]{5,}",
+      "flags": "g",
+      "replacement": "<redacted:jwt>"
+    },
+    {
+      "id": "auth-headers",
+      "description": "Authorization / apikey / X-Connection-Api-Key header values.",
+      "regex": "(authorization|apikey|x-connection-api-key)\\s*[:=]\\s*[\"']?[^\"'\\s,}]+",
+      "flags": "gi",
+      "replacement": "$1: <redacted>"
+    },
+    {
+      "id": "bearer-token",
+      "description": "Bearer tokens in free-form text.",
+      "regex": "\\bBearer\\s+[A-Za-z0-9._-]+",
+      "flags": "g",
+      "replacement": "Bearer <redacted>"
+    },
+    {
+      "id": "json-credential-fields",
+      "description": "Common JSON credential fields (access_token, refresh_token, password, token, api_key, apiKey).",
+      "regex": "(\"(?:access_token|refresh_token|password|token|api_key|apiKey)\"\\s*:\\s*)\"[^\"]*\"",
+      "flags": "g",
+      "replacement": "$1\"<redacted>\""
+    },
+    {
+      "id": "email",
+      "description": "Email addresses. Keep LAST so field-name patterns above still match.",
+      "regex": "\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\\b",
+      "flags": "g",
+      "replacement": "<redacted:email>"
+    }
+  ]
+}

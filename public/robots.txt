@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /auth
+Disallow: /reset-password
+Disallow: /dashboard
+Disallow: /admin
+Disallow: /api/
+
+Sitemap: https://domainry.app/sitemap.xml
