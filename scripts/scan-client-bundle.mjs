@@ -27,14 +27,19 @@ import { join, resolve, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
-const CLIENT_DIR = join(ROOT, "dist", "client");
+// Nitro emits the browser assets to .output/public; older vite-only builds
+// used dist/client.
+const CANDIDATE_DIRS = [join(ROOT, ".output", "public"), join(ROOT, "dist", "client")];
+const CLIENT_DIR = CANDIDATE_DIRS.find((d) => existsSync(d));
 
-if (!existsSync(CLIENT_DIR)) {
+if (!CLIENT_DIR) {
   console.error(
-    `[scan-client-bundle] dist/client/ not found. Run \`bun run build\` first.`,
+    `[scan-client-bundle] no client output found (.output/public or dist/client). Run \`bun run build\` first.`,
   );
   process.exit(2);
 }
+
+const CLIENT_REL = CLIENT_DIR.slice(ROOT.length + 1);
 
 /** Recursively collect .js files under dir. */
 function walk(dir, out = []) {
@@ -116,13 +121,13 @@ for (const f of files) {
 
 if (violations.length === 0) {
   console.log(
-    `[scan-client-bundle] OK — scanned ${files.length} client chunk${files.length === 1 ? "" : "s"} under dist/client/, no server-only markers found.`,
+    `[scan-client-bundle] OK — scanned ${files.length} client chunk${files.length === 1 ? "" : "s"} under ${CLIENT_REL}/, no server-only markers found.`,
   );
   process.exit(0);
 }
 
 console.error(
-  `[scan-client-bundle] FAIL — ${violations.length} violation${violations.length === 1 ? "" : "s"} in dist/client/:`,
+  `[scan-client-bundle] FAIL — ${violations.length} violation${violations.length === 1 ? "" : "s"} in ${CLIENT_REL}/:`,
 );
 for (const v of violations) {
   console.error(`  • [${v.rule}] ${v.file}`);

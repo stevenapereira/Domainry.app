@@ -39,20 +39,32 @@ function loadJson(path, fallback) {
 }
 
 function normalizeAdvisories(audit) {
-  // `bun audit --json` follows the npm audit v2 shape: advisories keyed by id.
+  // Two shapes are supported: the npm audit v2 shape (advisories keyed by id)
+  // and `bun audit --json`, which keys an array of advisories by package name.
   const out = [];
-  const adv = audit?.advisories ?? audit?.vulnerabilities ?? {};
-  for (const [key, a] of Object.entries(adv)) {
-    if (!a || typeof a !== "object") continue;
+  const ghsaFromUrl = (url) => {
+    const m = /\/(GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4})\b/i.exec(String(url ?? ""));
+    return m ? m[1] : null;
+  };
+  const push = (key, pkg, a) =>
     out.push({
       key,
-      ghsa: a.github_advisory_id ?? a.ghsa_id ?? null,
-      pkg: a.module_name ?? a.name ?? a.package ?? "",
+      ghsa: a.github_advisory_id ?? a.ghsa_id ?? ghsaFromUrl(a.url),
+      pkg: a.module_name ?? a.name ?? a.package ?? pkg,
       severity: String(a.severity ?? "").toLowerCase(),
       cves: Array.isArray(a.cves) ? a.cves : [],
       title: a.title ?? "",
       url: a.url ?? "",
     });
+
+  const nested = audit?.advisories ?? audit?.vulnerabilities;
+  const root = nested ?? audit ?? {};
+  for (const [key, value] of Object.entries(root)) {
+    if (Array.isArray(value)) {
+      for (const a of value) if (a && typeof a === "object") push(key, key, a);
+    } else if (value && typeof value === "object") {
+      push(key, key, value);
+    }
   }
   return out;
 }

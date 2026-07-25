@@ -4,12 +4,18 @@ import { render, screen } from "@testing-library/react";
 // Track admin flag between cases
 let mockIsAdmin = false;
 
+// Sibling admin widgets are out of scope here (they do their own data fetching).
+vi.mock("@/components/ValuationHealthCard", () => ({ ValuationHealthCard: () => null }));
+vi.mock("@/components/HumbleworthLiveBadge", () => ({ HumbleworthLiveBadge: () => null }));
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => () => ({}),
   Link: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   useNavigate: () => () => {},
 }));
-vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
+vi.mock("@tanstack/react-start", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-start")>()),
+  useServerFn: (fn: unknown) => fn,
+}));
 vi.mock("@tanstack/react-query", () => ({
   useQuery: ({ queryFn }: { queryFn: () => unknown }) => {
     try {

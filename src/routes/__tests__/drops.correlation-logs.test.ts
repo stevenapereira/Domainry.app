@@ -18,6 +18,9 @@ vi.mock("@/lib/dropped-domains.functions", () => ({
   getDomainRdapDiagnostics: vi.fn(),
   autoRefreshExpiredAges: vi.fn(),
 }));
+vi.mock("@/lib/seo-overrides.functions", () => ({
+  getSeoOverride: vi.fn(async () => null),
+}));
 vi.mock("@/lib/domain-categories.functions", () => ({
   listCategoryDefs: (...args: unknown[]) => listCategoryDefs(...(args as [])),
 }));

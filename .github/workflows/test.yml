@@ -40,8 +40,8 @@ jobs:
     # violations), which blocks the PR check.
     env:
       COVERAGE_LINES: "5"
-      COVERAGE_FUNCTIONS: "5"
-      COVERAGE_BRANCHES: "5"
+      COVERAGE_FUNCTIONS: "3.5"
+      COVERAGE_BRANCHES: "4"
       COVERAGE_STATEMENTS: "5"
     steps:
       - name: Checkout

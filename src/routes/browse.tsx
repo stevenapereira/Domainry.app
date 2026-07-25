@@ -230,7 +230,7 @@ function Browse() {
   }
   if (search.type) activeFilterSummary.push({ label: "Type", value: search.type });
   if (Array.isArray(search.tld) ? search.tld.length > 0 : Boolean(search.tld)) {
-    const tlds = Array.isArray(search.tld) ? search.tld : [search.tld];
+    const tlds = [search.tld].flat().filter((t): t is string => typeof t === "string");
     activeFilterSummary.push({
       label: "TLD",
       value: tlds.map((t: string) => `.${String(t).replace(/^\./, "")}`).join(", "),

@@ -152,7 +152,7 @@ export function HumbleworthLiveBadge() {
       ? { label: "Endpoint unreachable", tone: "bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/40", Icon: AlertTriangle }
       : { label: "Checking…", tone: "bg-muted text-muted-foreground border-hairline", Icon: AlertTriangle };
 
-  const cooldownSecs = data?.upstream.cooldownRemainingMs
+  const cooldownSecs = data?.upstream?.cooldownRemainingMs
     ? Math.max(0, Math.round(data.upstream.cooldownRemainingMs / 1000))
     : 0;
 
@@ -277,11 +277,11 @@ export function HumbleworthLiveBadge() {
               <dt className="text-muted-foreground uppercase tracking-widest">Status</dt>
               <dd>{data?.status ?? (isError ? "unreachable" : "loading")}</dd>
               <dt className="text-muted-foreground uppercase tracking-widest">Upstream healthy</dt>
-              <dd>{data ? String(data.upstream.healthy) : "—"}</dd>
+              <dd>{data?.upstream ? String(data.upstream.healthy) : "—"}</dd>
               <dt className="text-muted-foreground uppercase tracking-widest">Consecutive failures</dt>
-              <dd>{data?.upstream.consecutiveFailures ?? "—"}</dd>
+              <dd>{data?.upstream?.consecutiveFailures ?? "—"}</dd>
               <dt className="text-muted-foreground uppercase tracking-widest">Cooldown remaining</dt>
-              <dd>{data?.upstream.cooldownRemainingMs ? `${Math.round(data.upstream.cooldownRemainingMs / 1000)}s` : "—"}</dd>
+              <dd>{data?.upstream?.cooldownRemainingMs ? `${Math.round(data.upstream.cooldownRemainingMs / 1000)}s` : "—"}</dd>
               <dt className="text-muted-foreground uppercase tracking-widest">Last polled</dt>
               <dd>{dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleString() : "—"}</dd>
               <dt className="text-muted-foreground uppercase tracking-widest">Last success</dt>

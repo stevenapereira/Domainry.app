@@ -117,7 +117,7 @@ function PricingErrorBoundary({ error, reset }: { error: Error; reset: () => voi
               <Link to="/">Back to home</Link>
             </Button>
             <Button asChild variant="ghost">
-              <Link to="/contact">Contact support</Link>
+              <a href="mailto:support@domainry.app">Contact support</a>
             </Button>
           </div>
         </section>

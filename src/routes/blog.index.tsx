@@ -148,7 +148,7 @@ export const Route = createFileRoute("/blog/")({
 
 function BlogIndex() {
   const search = Route.useSearch();
-  const navigate = useNavigate({ from: "/blog" });
+  const navigate = useNavigate({ from: "/blog/" });
   const page = search.page;
   const categorySlug = search.category;
   const q = search.q;

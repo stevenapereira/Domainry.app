@@ -51,7 +51,7 @@ function renderWithClient(ui: React.ReactElement) {
 
 describe("AuctionCard — missing schedule data", () => {
   it("omits the schedule block when ends_at is null (flattened shape)", () => {
-    const { queryByRole, getByText } = renderWithClient(
+    const { queryByRole, getAllByText } = renderWithClient(
       <AuctionCard
         listing={{
           ...baseListing,
@@ -64,7 +64,7 @@ describe("AuctionCard — missing schedule data", () => {
     );
     // No schedule block, but the card itself still renders (domain visible).
     expect(queryByRole("group", { name: /auction schedule/i })).toBeNull();
-    expect(getByText(/vintage/i)).toBeInTheDocument();
+    expect(getAllByText(/vintage/i).length).toBeGreaterThan(0);
   });
 
   it("omits the schedule block when ends_at is null (explicit auction object)", () => {

@@ -14,7 +14,10 @@ vi.mock("@tanstack/react-router", () => ({
     return config;
   },
 }));
-vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
+vi.mock("@tanstack/react-start", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-start")>()),
+  useServerFn: (fn: unknown) => fn,
+}));
 vi.mock("@/lib/payments.functions", () => ({ getCheckoutSessionStatus: vi.fn() }));
 vi.mock("@/lib/stripe", () => ({ getStripeEnvironment: vi.fn(() => "sandbox") }));
 vi.mock("@/components/site/SiteHeader", () => ({ SiteHeader: () => null }));

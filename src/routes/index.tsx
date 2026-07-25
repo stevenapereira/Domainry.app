@@ -67,12 +67,10 @@ export const Route = createFileRoute("/")({
   // `/` and `/browse` (or reloading the home page) keeps the last choice.
   // Kept as a permissive string + fallback per tanstack-search-params guidance
   // and normalized in HeroSearchWithFilters.
-  validateSearch: (raw: Record<string, unknown>) => ({
-    type:
-      raw?.type === "sale" || raw?.type === "auction" || raw?.type === "all"
-        ? (raw.type as "sale" | "auction" | "all")
-        : undefined,
-  }),
+  validateSearch: (raw: Record<string, unknown>): { type?: "sale" | "auction" | "all" } =>
+    raw?.type === "sale" || raw?.type === "auction" || raw?.type === "all"
+      ? { type: raw.type as "sale" | "auction" | "all" }
+      : {},
   loader: async ({ context }) => {
     // Non-blocking: drops feed is decorative and may be slow (RDAP/valuations).
     // Prefetch without awaiting so a slow/failed drops query doesn't block

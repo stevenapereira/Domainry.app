@@ -59,8 +59,9 @@ export function StripeEmbeddedCheckoutView({
       setError(msg);
       setErrorCode(code);
       setRequestId(reqId);
-      if (onError && reportedErrorRef.current !== msg) {
-        reportedErrorRef.current = msg;
+      const alreadyReported = reportedErrorRef.current === msg;
+      reportedErrorRef.current = msg;
+      if (onError && !alreadyReported) {
         onError(msg, { code, requestId: reqId });
       }
     },
@@ -94,7 +95,7 @@ export function StripeEmbeddedCheckoutView({
       const msg = e instanceof Error ? e.message : "Failed to start checkout";
       // Cover the sync-throw path (e.g. getStripeEnvironment() with no token)
       // that skips reportError above.
-      if (!error) reportError(msg, null, null);
+      if (reportedErrorRef.current !== msg) reportError(msg, null, null);
       throw e;
     }
     // Re-run on retry attempts; selection is read from ref so it stays stable.
@@ -132,9 +133,9 @@ export function StripeEmbeddedCheckoutView({
             <p className="mt-1 text-sm text-muted-foreground">{error}</p>
             {(errorCode || requestId) && (
               <p className="mt-2 font-mono text-[11px] text-muted-foreground/80">
-                {errorCode && <span>code: {errorCode}</span>}
+                {errorCode && <span>{`code: ${errorCode}`}</span>}
                 {errorCode && requestId && <span> · </span>}
-                {requestId && <span>ref: {requestId}</span>}
+                {requestId && <span>{`ref: ${requestId}`}</span>}
               </p>
             )}
             {retryCount > 0 && (

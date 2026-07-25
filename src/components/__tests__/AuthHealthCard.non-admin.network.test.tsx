@@ -16,7 +16,10 @@ const h = vi.hoisted(() => ({
   logAuthHealthDenied: vi.fn(async () => ({})),
 }));
 
-vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
+vi.mock("@tanstack/react-start", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-start")>()),
+  useServerFn: (fn: unknown) => fn,
+}));
 vi.mock("@tanstack/react-query", () => ({
   // Mirror the flag-aware behaviour: only invoke the queryFn when the
   // consumer enables the query. The real useQuery does the same, so a

@@ -4,10 +4,22 @@ exports[`AuctionCard visual snapshots > matches snapshot: live auction with bids
 <article
   aria-label="vintage.com — Live auction"
   class="card-edge-glow group relative flex h-full flex-col overflow-hidden rounded-lg border p-4 [transition:transform_200ms_ease,box-shadow_200ms_ease,border-color_200ms_ease] will-change-transform hover:-translate-y-0.5 focus-within:-translate-y-0.5 focus-visible:outline-none focus-within:ring-2 focus-within:ring-brass focus-within:ring-offset-2 focus-within:ring-offset-background motion-reduce:transform-none motion-reduce:transition-none"
-  role="link"
   style="background: linear-gradient(135deg, color-mix(in oklab, rgb(77, 136, 203) 10%, transparent), transparent 70%); border-color: color-mix(in oklab, rgb(77, 136, 203) 40%, transparent); min-height: 19.625rem; --trace-delay: -3.804s;"
-  tabindex="0"
 >
+  <a
+    aria-label="Open vintage.com"
+    class="absolute inset-0 z-[1] rounded-lg focus:outline-none"
+    params="[object Object]"
+    tabindex="-1"
+    to="/domains/$slug"
+  >
+    <span
+      class="sr-only"
+    >
+      Open 
+      vintage.com
+    </span>
+  </a>
   <div
     class="card-header-row-both-corners"
   >
@@ -31,12 +43,14 @@ exports[`AuctionCard visual snapshots > matches snapshot: live auction with bids
           class="flex shrink-0 items-center gap-1.5"
         >
           <span
-            aria-label="Registration age unknown for vintage.com"
-            class="inline-flex h-8 w-8 shrink-0 cursor-help items-center justify-center rounded-full border border-hairline/70 bg-muted/60 p-0 font-mono text-[10px] font-semibold leading-none tabular-nums text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-brass focus-visible:ring-offset-1 focus-visible:ring-offset-background sm:h-9 sm:w-9 sm:text-xs"
+            aria-label="Registration age unknown for vintage.com — source: cached enrichment"
+            class="inline-flex flex-col items-center justify-center gap-0.5 shrink-0 cursor-help rounded-full border border-hairline/70 bg-muted/60 px-1.5 py-1 font-mono text-[10px] font-semibold leading-none tabular-nums text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-brass focus-visible:ring-offset-1 focus-visible:ring-offset-background sm:text-xs min-h-8 sm:min-h-9"
             data-state="closed"
             tabindex="0"
           >
-            ?
+            <span>
+              ?
+            </span>
           </span>
           <span
             aria-label="Quality score 87 out of 100"
@@ -215,12 +229,14 @@ exports[`AuctionCard visual snapshots > matches snapshot: live auction with bids
           >
             06d 00h 00m
           </span>
-          <button
+          <a
             aria-busy="false"
             aria-label="Bid on vintage.com"
             aria-live="polite"
             class="inline-flex items-center justify-center whitespace-nowrap font-medium cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 bg-primary text-primary-foreground shadow hover:bg-primary/90 h-8 rounded-md px-3 text-xs cta-tap btn-trace-glow relative z-[2] shrink-0 gap-1.5"
+            params="[object Object]"
             style="--trace-delay: -0.529s;"
+            to="/domains/$slug"
           >
             <svg
               aria-hidden="true"
@@ -252,7 +268,7 @@ exports[`AuctionCard visual snapshots > matches snapshot: live auction with bids
               />
             </svg>
              Bid now
-          </button>
+          </a>
         </div>
       </div>
     </div>
@@ -270,10 +286,22 @@ exports[`AuctionCard visual snapshots > matches snapshot: live auction with zero
 <article
   aria-label="vintage.com — Live auction"
   class="card-edge-glow group relative flex h-full flex-col overflow-hidden rounded-lg border p-4 [transition:transform_200ms_ease,box-shadow_200ms_ease,border-color_200ms_ease] will-change-transform hover:-translate-y-0.5 focus-within:-translate-y-0.5 focus-visible:outline-none focus-within:ring-2 focus-within:ring-brass focus-within:ring-offset-2 focus-within:ring-offset-background motion-reduce:transform-none motion-reduce:transition-none"
-  role="link"
   style="background: linear-gradient(135deg, color-mix(in oklab, rgb(77, 136, 203) 10%, transparent), transparent 70%); border-color: color-mix(in oklab, rgb(77, 136, 203) 40%, transparent); min-height: 19.625rem; --trace-delay: -3.804s;"
-  tabindex="0"
 >
+  <a
+    aria-label="Open vintage.com"
+    class="absolute inset-0 z-[1] rounded-lg focus:outline-none"
+    params="[object Object]"
+    tabindex="-1"
+    to="/domains/$slug"
+  >
+    <span
+      class="sr-only"
+    >
+      Open 
+      vintage.com
+    </span>
+  </a>
   <div
     class="card-header-row-both-corners"
   >
@@ -297,12 +325,14 @@ exports[`AuctionCard visual snapshots > matches snapshot: live auction with zero
           class="flex shrink-0 items-center gap-1.5"
         >
           <span
-            aria-label="Registration age unknown for vintage.com"
-            class="inline-flex h-8 w-8 shrink-0 cursor-help items-center justify-center rounded-full border border-hairline/70 bg-muted/60 p-0 font-mono text-[10px] font-semibold leading-none tabular-nums text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-brass focus-visible:ring-offset-1 focus-visible:ring-offset-background sm:h-9 sm:w-9 sm:text-xs"
+            aria-label="Registration age unknown for vintage.com — source: cached enrichment"
+            class="inline-flex flex-col items-center justify-center gap-0.5 shrink-0 cursor-help rounded-full border border-hairline/70 bg-muted/60 px-1.5 py-1 font-mono text-[10px] font-semibold leading-none tabular-nums text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-brass focus-visible:ring-offset-1 focus-visible:ring-offset-background sm:text-xs min-h-8 sm:min-h-9"
             data-state="closed"
             tabindex="0"
           >
-            ?
+            <span>
+              ?
+            </span>
           </span>
           <span
             aria-label="Quality score 87 out of 100"
@@ -481,12 +511,14 @@ exports[`AuctionCard visual snapshots > matches snapshot: live auction with zero
           >
             06d 00h 00m
           </span>
-          <button
+          <a
             aria-busy="false"
             aria-label="Bid on vintage.com"
             aria-live="polite"
             class="inline-flex items-center justify-center whitespace-nowrap font-medium cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 bg-primary text-primary-foreground shadow hover:bg-primary/90 h-8 rounded-md px-3 text-xs cta-tap btn-trace-glow relative z-[2] shrink-0 gap-1.5"
+            params="[object Object]"
             style="--trace-delay: -0.529s;"
+            to="/domains/$slug"
           >
             <svg
               aria-hidden="true"
@@ -518,7 +550,7 @@ exports[`AuctionCard visual snapshots > matches snapshot: live auction with zero
               />
             </svg>
              Bid now
-          </button>
+          </a>
         </div>
       </div>
     </div>
